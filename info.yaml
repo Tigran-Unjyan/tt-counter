@@ -1,4 +1,4 @@
-
+# Tiny Tapeout project information
 project:
   title: "Verilog Counter"
   author: "Tigran Unjyan"
@@ -7,14 +7,19 @@ project:
   language: "Verilog"
   clock_hz: 1000000
 
-tiles: "1x1"
+  # Tile dimensions for the IHP shuttle.
+  tiles: "1x1"
 
-top_module: "tt_um_counter"
+  # Top-level Tiny Tapeout module.
+  top_module: "tt_um_counter"
 
-source_files:
-  - "project.v"
+  # Source files are relative to src/.
+  source_files:
+    - "project.v"
 
+# Pin descriptions for the project datasheet.
 pinout:
+  # Inputs
   ui[0]: "COUNT_ENABLE"
   ui[1]: "LOAD_COUNTER"
   ui[2]: "COUNT_DIRECTION"
@@ -24,6 +29,7 @@ pinout:
   ui[6]: "READ_SELECT_0"
   ui[7]: "READ_SELECT_1"
 
+  # Outputs
   uo[0]: "DATA_OUT_0"
   uo[1]: "DATA_OUT_1"
   uo[2]: "DATA_OUT_2"
@@ -33,6 +39,7 @@ pinout:
   uo[6]: "DATA_OUT_6"
   uo[7]: "DATA_OUT_7"
 
+  # Bidirectional pins (used as inputs by this design)
   uio[0]: "DATA_IN_0"
   uio[1]: "DATA_IN_1"
   uio[2]: "DATA_IN_2"
@@ -42,4 +49,5 @@ pinout:
   uio[6]: "DATA_IN_6"
   uio[7]: "DATA_IN_7"
 
+# Do not change!
 yaml_version: 6

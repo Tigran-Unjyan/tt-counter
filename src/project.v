@@ -1,27 +1,88 @@
-/*
- * Copyright (c) 2024 Your Name
- * SPDX-License-Identifier: Apache-2.0
- */
+module tt_um_counter (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       ena,
 
-`default_nettype none
+    input  wire [7:0] ui_in,
+    input  wire [7:0] uio_in,
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
+    output reg  [7:0] uo_out,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+    // Control signals
+    wire en            = ui_in[0];
+    wire set           = ui_in[1];
+    wire up_down       = ui_in[2];
+    wire load_start_lo = ui_in[3];
+    wire load_start_hi = ui_in[4];
+    wire load_step     = ui_in[5];
+    wire [1:0] read_sel = ui_in[7:6];
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+    // Configuration registers
+    reg [15:0] start_value;
+    reg [7:0]  step;
 
-endmodule
+    // Counter and status
+    reg [15:0] out;
+    reg        over_under_flow_out;
+
+    // Extended addition detects overflow beyond bit 15.
+    wire [16:0] add_result =
+        {1'b0, out} + {9'b0, step};
+
+    // The bidirectional pins are used as inputs.
+    assign uio_out = 8'b0;
+    assign uio_oe  = 8'b0;
+
+    // Select which byte/status value is visible.
+    always @(*) begin
+        case (read_sel)
+            2'b00: uo_out = out[7:0];
+            2'b01: uo_out = out[15:8];
+            2'b10: uo_out = {7'b0, over_under_flow_out};
+            2'b11: uo_out = step;
+            default: uo_out = 8'b0;
+        endcase
+    end
+
+    // Configuration registers
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            start_value <= 16'b0;
+            step        <= 8'b0;
+        end else if (ena) begin
+            if (load_start_lo)
+                start_value[7:0] <= uio_in;
+
+            if (load_start_hi)
+                start_value[15:8] <= uio_in;
+
+            if (load_step)
+                step <= uio_in;
+        end
+    end
+
+    // Counter
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            out <= 16'b0;
+            over_under_flow_out <= 1'b0;
+        end else if (ena) begin
+            if (set) begin
+                out <= start_value;
+                over_under_flow_out <= 1'b0;
+            end else if (en) begin
+                if (up_down) begin
+                    out <= add_result[15:0];
+                    over_under_flow_out <= add_result[16];
+                end else begin
+                    out <= out - {8'b0, step};
+                    over_under_flow_out <= (out < {8'b0, step});
+                end
+            end
+        end
+    end
+
+endmodule // tt_um_counter

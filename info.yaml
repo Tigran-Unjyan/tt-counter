@@ -8,7 +8,7 @@ project:
   clock_hz: 1000000
 
   # Tile dimensions for the IHP shuttle.
-  tiles: "1x1"
+  tiles: "5x1"
 
   # Top-level Tiny Tapeout module.
   top_module: "tt_um_counter"
